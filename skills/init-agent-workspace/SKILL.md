@@ -1,6 +1,6 @@
 ---
 name: init-agent-workspace
-description: "一键初始化基于 Spec 驱动开发 (SDD) 与 Harness Engineering (测试套件/评估工程) 的 AI-Native 项目规范目录与 Agent 规则体系。"
+description: "一键初始化基于务实工程流水线（Research -> Design -> Review -> Implementation -> Build & Pack -> Integration & Smoke）与 Harness Engineering 的 AI-Native 项目规范目录与 Agent 规则体系。"
 inputs:
   project_name:
     type: string
@@ -15,8 +15,8 @@ inputs:
 
 # Skill: Init Agent Workspace (with Harness Engineering)
 
-本 Skill 旨在为项目提供基于 **Spec 驱动开发 (Spec-Driven Development, SDD)** 与 **Harness Engineering (测试套件/评估工程)** 的 AI-Native 脚手架初始化能力。
-通过将 Spec 作为“标尺”、Harness 作为“自动化检测台”与 Agent 作为“开发主体”，构建具备**自动化夹具、沙盒隔离运行、结构化诊断反馈 (Diagnostic Telemetry) 与闭环纠错**的高可靠 AI 协作系统。
+本 Skill 旨在为项目提供 **AI-Native 工程规范** 与 **Harness Engineering (测试套件/评估工程)** 脚手架初始化能力。
+它吸收 SDD“先对齐契约与验收标准”的合理内核，同时坚持务实的工程研发流水线（`Research -> Design -> Review -> Implementation (Code & Tests) -> Build & Pack -> Integration Testing & Smoke`，小改动走 `Do it / Fix it` 快车道），配合自动化夹具、沙盒隔离与结构化诊断反馈，构建高可靠的 AI 协作系统。
 
 ---
 
@@ -100,37 +100,41 @@ inputs:
 
 ### Step 6: 确认与汇报
 列出所有已成功初始化的目录与文件，并向用户汇报：
-> “初始化完成！基于 SDD 与 Harness Engineering (沙盒模式: `{{sandbox_type}}`) 的 AI-Native 项目架构已建立。请在 `docs/system-design.md` 和 `docs/testing/harness-engineering.md` 中补充具体项目的技术细节。”
+> “初始化完成！AI-Native 项目工程架构与 Harness Engineering (沙盒模式: `{{sandbox_type}}`) 已建立。请在 `docs/system-design.md` 和 `docs/testing/harness-engineering.md` 中补充具体项目的技术细节。”
 
 ---
 
 ## SOP 开发流水线
 
 ```text
-[1. 需求与方案]
-  └── 撰写 RFC ➔ 编写/更新 specs/ (契约与场景断言)
+[0. Triage 分流]
+  ├── 小改动/单点修复 ──▶ Do it / Fix it (直接修改 + 最小验证/冒烟)
+  └── 复杂特性/跨模块/契约变更 ──▶ 进入完整流水线：
 
-[2. 夹具与沙盒确认 (Harness Eng)]
-  └── 确认用户 Harness 沙盒模式 ➔ 生成 harness/ Mock & Fixtures ➔ 获得测试断言脚本
+[1. Research 调研]
+  └── 阅读现有源码、依赖与约束，摸清影响面
 
-[3. 代码实现 (Agent Coding)]
-  └── Agent 在确认的 isolated harness 沙盒环境中编写业务逻辑
+[2. Design & Review]
+  └── 编写轻量设计/契约 (docs/rfcs/ 或 specs/) ➔ 明确验收标准 ➔ User Review 确认
 
-[4. 自动校验与诊断 (Harness Feedback)]
-  └── Harness 运行断言 ➔ 成功则通过 ➔ 失败则生成 Diagnostic Report 回传给 .agents/TASK.md
+[3. Implementation (Code & Tests)]
+  └── 在确认的约束与 Harness 沙盒中同步编写业务逻辑与单元测试
 
-[5. 归档与合并]
-  └── 代码通过 Harness 全量验证 ➔ 更新 TASK.md 状态 ➔ 提交 PR
+[4. Build & Pack]
+  └── 执行编译、Lint、打包构建验证 (./scripts/check.sh 及打包命令)
+
+[5. Integration Testing & Smoke]
+  └── 运行 Harness 沙盒/集成/冒烟测试 ➔ 失败则回传 Diagnostic Report 至 .agents/TASK.md ➔ 通过后交付
 ```
 
 ---
 
 ## 规则与红线 (Rules & Guardrails)
 
-1. **Spec-First Gate**: 遵循 Single Source of Truth (SSOT)，无 Sign-off 的 Spec 前严禁直接编写业务逻辑代码。
-2. **Interactive Sandbox Confirmation**: 必须向用户确认 Harness 沙盒隔离方式，切勿擅自假定或硬编码特定容器引擎。
-3. **Harness & Testing Gate**: 必须通过 Harness 夹具与沙盒测试校验，严禁硬编码外部依赖，外部 I/O 必须 Mock。
-4. **Structured Telemetry**: 校验失败时优先读取 `.agents/TASK.md` 中的 Harness Failure Report 进行精准修复。
-5. **Dynamic Checkpoint**: 任何开发任务启动时必须更新 `.agents/TASK.md`，保障中断后可随时恢复上下文。
-6. **Mandatory Self-Validation**: 代码变更完成后，必须运行 `./scripts/check.sh` (或 `./scripts/check-harness.sh`) 确保测试通过。
+1. **Triage First (大小分流)**: 小改动直接 `Do it / Fix it` 并做最小验证；涉及跨模块、接口契约变更或高风险改动必须走 `Research -> Design -> Review` 后再实现。
+2. **Research Before Design**: 设计前必须先阅读相关代码与依赖约束，禁止脱离现状空想规范。
+3. **Interactive Sandbox Confirmation**: 必须向用户确认 Harness 沙盒隔离方式，切勿擅自假定或硬编码特定容器引擎。
+4. **Build, Pack & Smoke Gate**: 不仅要过单元测试，变更完成后必须完成构建打包与集成/冒烟验证（`./scripts/check.sh` / `./scripts/check-harness.sh`）。
+5. **Structured Telemetry**: 校验失败时优先读取 `.agents/TASK.md` 中的 Harness Failure Report 进行精准修复；若发现原设计假设不成立，及时回退至 Design 调整。
+6. **Dynamic Checkpoint**: 复杂任务启动时更新 `.agents/TASK.md`，保障中断后可随时恢复上下文。
 7. **Safety First**: 禁止强推 `git push --force` 或破坏性清除文件命令。
